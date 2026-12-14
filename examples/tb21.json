@@ -1,0 +1,30 @@
+{
+  "config": {
+    "job_name": "bamboo-tb21-fix-git",
+    "agents": [
+      {
+        "name": "acp",
+        "source": {
+          "type": "github",
+          "repo": "bigduu/bamboo-harbor",
+          "path": ".",
+          "manifest": "harbor-agent.json"
+        },
+        "model_name": "openai/<model>",
+        "secrets": [{"name": "OPENAI_API_KEY", "tag": "default", "as": "OPENAI_API_KEY"}]
+      }
+    ],
+    "datasets": [
+      {
+        "name": "terminal-bench/terminal-bench-2-1",
+        "ref": "6",
+        "task_names": ["terminal-bench/fix-git"],
+        "n_tasks": 1
+      }
+    ],
+    "n_attempts": 1,
+    "n_concurrent_trials": 1,
+    "retry": {"max_retries": 0}
+  },
+  "dry_run": true
+}
