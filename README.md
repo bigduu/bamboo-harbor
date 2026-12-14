@@ -43,3 +43,12 @@ For a standalone ACP environment, configure `BAMBOO_OPENAI_API_KEY` and
 Change the manifest version and both executable digests together.
 Run `python3.12 -B -m unittest discover` and `uv lock --check` to check
 the launcher without making model requests.
+
+## Check installation on a hosted Linux runner
+
+Manually dispatch [Harbor installation](.github/workflows/harbor.yml) on
+`main` to stage the exact public commit in a disposable Docker sandbox
+for the example task with Harbor CLI 0.28.0. This checks the CLI's source
+installation path and uses a constraint for the ACP runner dependency.
+It does not call a model, run the verifier, or test Hosted Harbor credentials.
+The separate push check starts the binary and exercises the ACP handshake.

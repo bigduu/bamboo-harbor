@@ -1,0 +1,2 @@
+# Harbor 0.28.0's ACP runner imports the pre-1.x text_block helper.
+agent-client-protocol==0.12.1
