@@ -17,7 +17,7 @@ def verify(settings):
         for attempt in range(5):
             challenge = secrets.token_hex(24)
             expected = hmac.digest(settings["token"].encode(), challenge.encode(), "sha256").hex()
-            conn = http.client.HTTPSConnection(endpoint.hostname, endpoint.port, timeout=8)
+            conn = http.client.HTTPSConnection(endpoint.hostname, endpoint.port, timeout=45)
             try:
                 conn.request("POST", endpoint.path.rstrip("/") + "/chat/completions",
                              headers={"X-Relay-Check": challenge})
@@ -31,6 +31,6 @@ def verify(settings):
                 print("Relay probe connection failed", flush=True)
             finally:
                 conn.close()
-            time.sleep(3)
+            time.sleep(min(3 * (attempt + 1), 12))
         else:
             raise SystemExit("Relay unavailable, no inference attempted")
