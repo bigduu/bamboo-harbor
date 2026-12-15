@@ -1,0 +1,26 @@
+name: Harbor fix-git
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: bamboo-fix-git
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.9.5
+      - run: uv tool install harbor==0.28.0 --python 3.12
+      - name: Run one fix-git trial
+        env:
+          BAMBOO_TRIAL: ${{ secrets.BAMBOO_TRIAL }}
+        run: python -I examples/check_install.py --run

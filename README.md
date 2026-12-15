@@ -52,3 +52,17 @@ for the example task with Harbor CLI 0.28.0. This checks the CLI's source
 installation path and uses a constraint for the ACP runner dependency.
 It does not call a model, run the verifier, or test Hosted Harbor credentials.
 The separate push check starts the binary and exercises the ACP handshake.
+
+## Run a single scored task
+
+The manual **Harbor fix-git** workflow runs Harbor CLI on GitHub-hosted Linux.
+It requires a temporary `BAMBOO_TRIAL` Actions secret containing base64-encoded
+JSON with `url` (HTTPS OpenAI-compatible API base), `token` (short-lived
+inference token), `model` and `commit` (full main SHA). Base64 is only an
+encoding. Never put this value in Git, workflow inputs or logs. Use a restricted
+token since code inside the task sandbox can access the agent environment.
+Remove the secret and revoke access after the run.
+
+The workflow allows one attempt on the pinned task and discards raw logs,
+configuration and trajectories. Check the verifier reward in the step log.
+A completed trial with reward 0 is a valid failing score.
