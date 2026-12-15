@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "bamboo",
-  "version": "2026.12.13",
+  "version": "2026.12.14",
   "protocol": "acp",
   "runtime": {
     "kind": "python-uv",

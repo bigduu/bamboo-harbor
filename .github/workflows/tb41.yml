@@ -1,0 +1,47 @@
+name: Harbor TB4.1
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        type: string
+        required: true
+        description: JSON array of selected CPU task names
+permissions:
+  contents: read
+jobs:
+  run:
+    name: TB41 ${{ matrix.task }}
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        task: ${{ fromJSON(inputs.tasks) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate task
+        env:
+          TASK: ${{ matrix.task }}
+        run: |
+          python3 -I -c 'import os,json,sys; sys.exit(os.environ["TASK"] not in json.load(open("examples/tb41-tasks.json")))'
+      - uses: actions/checkout@v6
+        with:
+          repository: harbor-framework/terminal-bench
+          ref: 4070d6cef56a7d20cb5dc98d5e10ada88a6b9440
+          path: benchmark
+          sparse-checkout: tasks/${{ matrix.task }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.9.5
+      - run: uv tool install harbor==0.28.0 --python 3.12
+      - name: Run isolated Harbor trial
+        env:
+          TASK: ${{ matrix.task }}
+          BAMBOO_TB41: ${{ secrets.BAMBOO_TB41 }}
+        run: python -I examples/tb41.py

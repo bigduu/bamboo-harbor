@@ -13,8 +13,8 @@ from urllib.request import urlopen
 VERSION = json.loads(Path(__file__).with_name("harbor-agent.json").read_text())["version"]
 # SHA-256 of the decompressed GitHub release executables.
 DIGESTS = {
-    "x86_64": "fa2d0d626e530f99f2e78fad0c200feedf206509aaff055f3cd0a52632a1a893",
-    "aarch64": "d51d93f0a8ff6b1728d5450ad78eb63d84bf7d616196f433c87401fcd853e444",
+    "x86_64": "ea85cb4f20ec945210f06cc6f10f61979683d136e1099fb7815d6f6621f0603f",
+    "aarch64": "0d6e0e8c6684245d4e2ee35085562f842a037dfbe3fc29d704b4ae0fed142aec",
 }
 
 
