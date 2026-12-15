@@ -41,13 +41,15 @@ def config(task, work, commit, settings, cpus):
         env["cpu_enforcement_policy"] = "ignore"
         print("CPU constrained by runner", cpus, flush=True)
     token = hmac.digest(settings["token"].encode(), b"task:" + task.name.encode(), "sha256").hex()
+    agent = ({"import_path": "skills_acp:BambooSkillsAgent"}
+             if environment.get("skills_dir") else {"name": "acp"})
     return {
         "job_name": "tb41", "jobs_dir": str(work), "n_attempts": 1,
         "n_concurrent_trials": 1, "retry": {"max_retries": 0},
         "tasks": [{"path": str(task)}], "environment": env,
         "verifier": {"import_path": "docker_verifier:SeparateVerifier"},
         "agents": [{
-            "name": "acp", "model_name": settings["model"],
+            **agent, "model_name": settings["model"],
             "env": {"BAMBOO_OPENAI_BASE_URL": settings["url"], "BAMBOO_OPENAI_API_KEY": token},
             "kwargs": {"source": {
                 "repo_url": "https://github.com/bigduu/bamboo-harbor.git",
