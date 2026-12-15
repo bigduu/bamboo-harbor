@@ -108,3 +108,29 @@ with urllib.request.urlopen(r, timeout=10) as response:
 """, url], check=True, timeout=120)
         finally:
             subprocess.run(["docker", "network", "rm", network], check=True)
+
+
+class LookupTests(unittest.TestCase):
+    def test_fallback_preserves_tls_name_and_rejects_private_answers(self):
+        import socket
+        import relay_check
+        from unittest.mock import Mock
+        host = "test.trycloudflare.com"
+        url = bridge.urlsplit("https://" + host + "/v1")
+        conn = relay_check.relay_connection(url, 3)
+        self.assertEqual(conn.host, host)
+        self.assertTrue(conn._context.check_hostname)
+        for answer, valid in [("127.0.0.1", False), ("10.0.0.1", False), ("1.1.1.1", True)]:
+            reply = Mock(status=200)
+            reply.read.return_value = json.dumps({"Status": 0, "Answer": [
+                {"type": 1, "name": host + ".", "data": answer}]}).encode()
+            with patch.object(socket, "create_connection", side_effect=[socket.gaierror(), "socket"]) as dial, \
+                    patch.object(bridge.http.client, "HTTPSConnection") as tls:
+                tls.return_value.getresponse.return_value = reply
+                if valid:
+                    self.assertEqual(conn._create_connection((host, 443)), "socket")
+                    self.assertEqual(dial.call_args.args[0], (answer, 443))
+                else:
+                    with self.assertRaises(socket.gaierror):
+                        conn._create_connection((host, 443))
+                    self.assertEqual(dial.call_count, 1)

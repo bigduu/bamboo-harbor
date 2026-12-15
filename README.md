@@ -118,3 +118,7 @@ the remaining ciphertext and tag, and UTF-8 `<commit>:<task>` as associated data
 Only redacted diagnostics and transport counters are encrypted. Raw transcripts
 and provider credentials are never uploaded. The key stays outside the sandbox.
 Install `cryptography==48.0.1` for the workflow tests.
+
+For temporary Cloudflare URLs only, a system name lookup failure triggers a
+second lookup via Cloudflare DNS over HTTPS. The runner accepts public A records
+for the original name only and retains TLS hostname checks and the relay proof.

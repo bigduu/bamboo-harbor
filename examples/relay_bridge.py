@@ -10,7 +10,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from relay_check import verified_endpoint
+from relay_check import relay_connection, verified_endpoint
 
 
 class RelayError(Exception):
@@ -30,7 +30,7 @@ def forward(endpoints, token, payload, write, metrics):
     }
     while time.monotonic() < idle:
         url = urlsplit(endpoints[failures % len(endpoints)])
-        conn = http.client.HTTPSConnection(url.hostname, url.port, timeout=40)
+        conn = relay_connection(url, timeout=40)
         try:
             headers["X-Stream-Offset"] = str(offset)
             conn.request("POST", url.path.rstrip("/") + "/chat/completions", payload, headers)
