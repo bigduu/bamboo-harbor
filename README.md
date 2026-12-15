@@ -66,3 +66,34 @@ Remove the secret and revoke access after the run.
 The workflow allows one attempt on the pinned task and discards raw logs,
 configuration and trajectories. Check the verifier reward in the step log.
 A completed trial with reward 0 is a valid failing score.
+
+## Terminal-Bench 4.1.0 on GitHub-hosted Linux
+
+The manual **Harbor TB4.1** workflow accepts a JSON array of unique names
+from [the CPU selection](examples/tb41-tasks.json). Each matrix job checks out
+one task at the upstream v4.1.0 commit and runs one Harbor 0.28.0 trial with
+the matching adapter commit. There are 62 selected tasks out of 66. This
+selection omits three H100 tasks and one gene-targeting task.
+
+Use a fresh, short-lived relay secret for each dispatch. The Actions secret
+`BAMBOO_TB41` uses the same encoding and fields as the single-task workflow
+plus `tasks` (the selected names) and optional `check_relay` (boolean). The
+runner derives the bearer token as a lowercase hex HMAC-SHA256 of
+`task:<task-name>` using the secret's token as a UTF-8 key. Only that
+task's token enters its sandbox. When relay checks are enabled, an unauthenticated
+POST with a random 48-character lowercase hex `X-Relay-Check` must return
+401 with the hex HMAC-SHA256 of that challenge in `X-Relay-Proof`. Reject
+all other challenge formats. Restrict the relay to one model and revoke
+each task token when its job finishes. Never give the runner a provider key.
+
+The separate verifier uses the task's original tests. A small
+[Docker adapter](examples/docker_verifier.py) secures the verifier's root-owned
+log directory before grading to address [Harbor #4469](https://github.com/harbor-framework/harbor/issues/4469).
+The final `TB41_RESULT` line reports a reward only when Harbor marks it valid.
+Check for missing results and agent errors before aggregating. Logs and
+trajectories remain on the disposable runner.
+
+This workflow is for development evaluation. Hosted runners stop after six
+hours, below the task suite's eight-hour agent budget. If a task requests
+more cores than the runner provides, Docker uses the available host cores.
+Track these constraints when comparing results.

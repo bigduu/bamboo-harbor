@@ -40,7 +40,7 @@ def config(task, work, commit, settings, cpus):
         # Docker rejects CPU limits larger than the runner's core count.
         env["cpu_enforcement_policy"] = "ignore"
         print("CPU constrained by runner", cpus, flush=True)
-    token = hmac.digest(settings["token"].encode(), task.name.encode(), "sha256").hex()
+    token = hmac.digest(settings["token"].encode(), b"task:" + task.name.encode(), "sha256").hex()
     return {
         "job_name": "tb41", "jobs_dir": str(work), "n_attempts": 1,
         "n_concurrent_trials": 1, "retry": {"max_retries": 0},
@@ -72,6 +72,14 @@ def report(work, name, code):
         "task": name, "reward": reward if valid else None, "error": error or None,
         "code": code, "started": [p for p in phases if (trial.get(p) or {}).get("started_at")],
     }
+    acp = (usage.get("metadata") or {}).get("acp") or {}
+    resolved = acp.get("resolved_session_model_id")
+    summary.update(
+        acp_error=bool(acp.get("error")),
+        model_error=bool(acp.get("set_model_error")),
+        model_matched=resolved == acp.get("requested_model") if resolved else None,
+        prompt_response=acp.get("prompt_response") is not None,
+    )
     for key in ("n_input_tokens", "n_output_tokens", "n_cache_tokens"):
         if type(usage.get(key)) is int:
             summary[key] = usage[key]
