@@ -90,12 +90,22 @@ def report(work, name, code):
         text = (work / "output").read_text(errors="ignore")[-30000:] + str(info)
         for path in (work / "tb41").glob("*/verifier/test-stdout.txt"):
             text += path.read_text(errors="ignore")[-5000:]
-        for reason in ("no space left", "out of memory", "not found", "permission denied",
-                       "rate limit", "timed out", "untrusted parent", "failed to solve",
-                       "too many requests", "invalid value", "validation error", "cannot connect"):
-            if reason in text.lower():
-                summary["diagnostic"] = reason
-                break
+        for log in (work / "tb41").glob("*/trial.log"):
+            text += log.read_text(errors="ignore")[-20000:]
+        categories = (
+            "no space left", "out of memory", "permission denied", "rate limit",
+            "timed out", "untrusted parent", "failed to solve", "too many requests",
+            "invalid value", "validation error", "cannot connect", "unhealthy",
+            "failed to start", "dependency failed", "didn't complete successfully",
+            "manifest unknown", "no matching manifest", "failed to fetch", "pull access denied",
+            "not found", "failed to resolve", "network is unreachable", "exit code",
+            "connection refused", "connection reset", "failed to build", "lockfile",
+            "checksum", "invalid mount", "unsupported", "exited", "timeout",
+            "no such file", "access denied", "syntax error", "read-only file system",
+            "failed to create", "unavailable", "unauthorized", "failed to bind",
+            "resource temporarily unavailable", "failed to copy", "not running",
+        )
+        summary["diagnostic"] = ", ".join(reason for reason in categories if reason in text.lower())
     print("TB41_RESULT", json.dumps(summary), flush=True)
     if not valid:
         raise SystemExit("Unscored trial")
