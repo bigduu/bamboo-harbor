@@ -62,9 +62,17 @@ def configure(env: dict[str, str]) -> str:
 
 def main() -> None:
     env = os.environ.copy()
+    buffered = env.pop("BAMBOO_HARBOR_BUFFERED_SSE", "") == "1" and "HOSTED_INFERENCE_TOKEN" not in env
     model = configure(env)
     # Each Harbor sandbox owns the executable and state until teardown.
     root = Path(tempfile.mkdtemp(prefix="bamboo-harbor-"))
+    if buffered:
+        # A complete-response relay emits heartbeats while waiting for content.
+        # Limit the longer initial wait to this disposable sandbox.
+        (root / "data").mkdir(mode=0o700)
+        (root / "data" / "config.json").write_text(json.dumps({
+            "stream_timeout": {"first_semantic_timeout_secs": 7200}
+        }))
     binary = install(root)
     env["BAMBOO_JIANDU_DATA_DIR"] = str(root / "jiandu")
     os.execve(binary, [

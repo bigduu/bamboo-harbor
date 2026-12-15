@@ -122,3 +122,9 @@ Install `cryptography==48.0.1` for the workflow tests.
 For temporary Cloudflare URLs only, a system name lookup failure triggers a
 second lookup via Cloudflare DNS over HTTPS. The runner accepts public A records
 for the original name only and retains TLS hostname checks and the relay proof.
+
+For relays that buffer a complete generation before delivering it, set
+`buffered_sse` in the temporary TB4.1 settings. This raises the first semantic
+event deadline from 600 to 7200 seconds in the disposable Bamboo data directory.
+Keepalive comments still need to arrive during generation. The normal streaming
+watchdog, verifier and total task budget are unchanged.

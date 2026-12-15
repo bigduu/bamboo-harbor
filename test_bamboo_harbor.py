@@ -34,6 +34,20 @@ class LauncherTests(unittest.TestCase):
             self.assertNotIn("HOSTED_INFERENCE_TOKEN", env)
             self.assertNotIn("test-token", argv)
 
+    def test_buffered_wait_is_sandbox_scoped(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+            "BAMBOO_HARBOR_BUFFERED_SSE": "1", "BAMBOO_OPENAI_MODEL": "test",
+            "BAMBOO_OPENAI_API_KEY": "fake",
+        }, clear=True), patch.object(agent.tempfile, "mkdtemp", return_value=tmp), \
+                patch.object(agent, "install", return_value=Path(tmp) / "bamboo"), \
+                patch.object(os, "execve") as execute:
+            agent.main()
+            _, argv, env = execute.call_args.args
+            path = Path(argv[argv.index("--data-dir") + 1]) / "config.json"
+            self.assertEqual(json.loads(path.read_text()), {
+                "stream_timeout": {"first_semantic_timeout_secs": 7200}})
+            self.assertNotIn("BAMBOO_HARBOR_BUFFERED_SSE", env)
+
     def test_direct_and_local_credentials(self):
         env = dict(HOSTED_INFERENCE_TOKEN="test", ACP_RUNNER_REQUESTED_MODEL="openai/model")
         self.assertEqual(agent.configure(env), "model")

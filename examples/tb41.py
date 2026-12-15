@@ -53,7 +53,8 @@ def config(task, work, commit, settings, cpus):
         "verifier": {"import_path": "docker_verifier:SeparateVerifier"},
         "agents": [{
             **agent, "model_name": settings["model"],
-            "env": {"BAMBOO_OPENAI_BASE_URL": settings["url"], "BAMBOO_OPENAI_API_KEY": token},
+            "env": {"BAMBOO_OPENAI_BASE_URL": settings["url"], "BAMBOO_OPENAI_API_KEY": token,
+                    **({"BAMBOO_HARBOR_BUFFERED_SSE": "1"} if settings.get("buffered_sse") else {})},
             "kwargs": {"source": {
                 "repo_url": "https://github.com/bigduu/bamboo-harbor.git",
                 "ref": commit, "source_dir": ".", "manifest_path": "harbor-agent.json",

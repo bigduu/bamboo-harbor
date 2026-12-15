@@ -17,6 +17,12 @@ env = {
 }
 
 
+if os.environ.get("CHECK_BUFFERED_SSE"):
+    env["BAMBOO_HARBOR_BUFFERED_SSE"] = "1"
+    env["BAMBOO_OPENAI_API_KEY"] = env.pop("HOSTED_INFERENCE_TOKEN")
+    env["BAMBOO_OPENAI_BASE_URL"] = env.pop("HOSTED_INFERENCE_URL")
+
+
 def request(proc, number, method, params):
     msg = dict(jsonrpc="2.0", id=number, method=method, params=params)
     proc.stdin.write(json.dumps(msg) + "\n")

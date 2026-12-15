@@ -24,3 +24,5 @@ jobs:
       - run: CHECK_DOCKER_BRIDGE=1 python -B -m unittest discover
       - name: Verify the release and open an ACP session without prompting
         run: .venv/bin/python -I examples/check_acp.py
+      - name: Verify the buffered relay configuration
+        run: CHECK_BUFFERED_SSE=1 .venv/bin/python -I examples/check_acp.py
