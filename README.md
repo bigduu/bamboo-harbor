@@ -97,3 +97,24 @@ This workflow is for development evaluation. Hosted runners stop after six
 hours, below the task suite's eight-hour agent budget. If a task requests
 more cores than the runner provides, Docker uses the available host cores.
 Track these constraints when comparing results.
+
+### Optional resumable transport and private diagnostics
+
+Set `resume_sse` to true only with a compatible relay. The runner authenticates
+the primary URL and any `alternatives` using the challenge above. It binds a
+task-token-protected proxy on the local Docker bridge. On an interrupted SSE
+stream it repeats the same payload with the same random 32-hex `X-Stream-Id`
+and a decimal `X-Stream-Offset` counting uncompressed bytes already forwarded.
+Relays must share one generation cache, scope IDs to the task, check payload
+identity, echo the offset, and replay from that position. Return 410 for expired
+streams and 409 for mismatches. Upstream failures must not synthesize a DONE
+event. Only an explicit SSE DONE marker completes the response.
+
+For diagnostics supply a new base64-encoded 32-byte `diagnostic_key` per
+dispatch inside the Actions secret. Keep a private copy until retrieval.
+The runner emits a `TB41_DIAGNOSTIC` line for each trial including valid rewards.
+Decode its base64 value, then use AES-256-GCM with the first 12 bytes as nonce,
+the remaining ciphertext and tag, and UTF-8 `<commit>:<task>` as associated data.
+Only redacted diagnostics and transport counters are encrypted. Raw transcripts
+and provider credentials are never uploaded. The key stays outside the sandbox.
+Install `cryptography==48.0.1` for the workflow tests.

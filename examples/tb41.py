@@ -1,6 +1,7 @@
 """One isolated task from the pinned Terminal-Bench 4.1.0 CPU selection."""
 
 import base64
+from contextlib import nullcontext
 import hmac
 import json
 import os
@@ -15,6 +16,8 @@ import tomllib
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from relay_check import verify
+from relay_bridge import bridge
+from acp_diagnostics import collect
 
 DATASET = "4070d6cef56a7d20cb5dc98d5e10ada88a6b9440"
 
@@ -59,9 +62,25 @@ def config(task, work, commit, settings, cpus):
     }
 
 
-def report(work, name, code):
+def save_diagnostics(work, trial, name, settings, metrics):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    key = base64.b64decode(settings["diagnostic_key"], validate=True)
+    nonce = os.urandom(12)
+    try:
+        details = collect(work, trial)
+    except Exception:
+        details = {"collector_error": True}
+    payload = json.dumps({"task": name, "relay": metrics, "acp": details}).encode()
+    context = (settings["commit"] + ":" + name).encode()
+    ciphertext = AESGCM(key).encrypt(nonce, payload, context)
+    print("TB41_DIAGNOSTIC", base64.b64encode(nonce + ciphertext).decode(), flush=True)
+
+
+def report(work, name, code, settings, metrics):
     trials = list((work / "tb41").glob("*/result.json"))
     trial = json.loads(trials[0].read_text()) if len(trials) == 1 else {}
+    if settings.get("diagnostic_key"):
+        save_diagnostics(work, trial, name, settings, metrics)
     info = trial.get("exception_info") or {}
     error = info.get("exception_type", "")
     if not re.fullmatch(r"[A-Za-z0-9_.]{0,80}", error):
@@ -124,19 +143,25 @@ def main():
     settings = json.loads(base64.b64decode(os.environ.pop("BAMBOO_TB41"), validate=True))
     if head(dataset) != DATASET or commit != settings["commit"] or name not in settings["tasks"]:
         raise SystemExit("Unexpected source or task")
-    verify(settings)
+    metrics = {}
+    if settings.get("resume_sse"):
+        token = hmac.digest(settings["token"].encode(), b"task:" + name.encode(), "sha256").hex()
+        endpoint = bridge(settings, token, metrics)
+    else:
+        verify(settings)
+        endpoint = nullcontext(settings["url"])
     cpus = int(subprocess.check_output(["docker", "info", "--format", "{{.NCPU}}"]))
     print("Runner cores", cpus, "free disk GiB", shutil.disk_usage("/").free // 2**30, flush=True)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, endpoint as url:
         work = Path(tmp)
         cfg = work / "job.json"
-        cfg.write_text(json.dumps(config(task, work, commit, settings, cpus)))
+        cfg.write_text(json.dumps(config(task, work, commit, dict(settings, url=url), cpus)))
         env = {k: os.environ[k] for k in ("HOME", "PATH", "USER", "LANG") if k in os.environ}
         env.update(PYTHONPATH=str(HERE), LITELLM_LOCAL_MODEL_COST_MAP="True")
         with (work / "output").open("wb") as log:
             run = subprocess.run(["harbor", "run", "-c", str(cfg)], cwd=work, env=env,
                                  stdout=log, stderr=subprocess.STDOUT, umask=0o022)
-        report(work, name, run.returncode)
+        report(work, name, run.returncode, settings, metrics)
 
 
 if __name__ == "__main__":

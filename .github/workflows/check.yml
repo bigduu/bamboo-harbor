@@ -18,9 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install uv==0.9.5
+      - run: python -m pip install uv==0.9.5 cryptography==48.0.1
       - run: uv lock --check
       - run: uv sync --frozen --python 3.12
-      - run: python -B -m unittest discover
+      - run: CHECK_DOCKER_BRIDGE=1 python -B -m unittest discover
       - name: Verify the release and open an ACP session without prompting
         run: .venv/bin/python -I examples/check_acp.py
